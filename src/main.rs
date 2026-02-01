@@ -1,3 +1,23 @@
+//! MCP Contaminants server binary.
+//!
+//! Runs the HTTP server that exposes the MCP protocol over SSE transport. Clients
+//! (e.g. Cursor, Claude Desktop) connect to the SSE endpoint, receive the message
+//! URL, then send JSON-RPC requests to the message endpoint.
+//!
+//! # Endpoints
+//!
+//! - **GET /health** — Health check; returns 200 when the server is up.
+//! - **GET /sse** — SSE stream; clients receive an `endpoint` event with the URL to
+//!   send messages (e.g. `http://127.0.0.1:3000/message`).
+//! - **POST /sse** and **POST /message** — JSON-RPC 2.0 message handler for MCP
+//!   requests (`initialize`, `tools/list`, `tools/call`).
+//!
+//! # Configuration
+//!
+//! Environment variables (see crate root docs): `MONGODB_URI`, `MONGODB_DATABASE`,
+//! `SERVER_HOST`, `SERVER_PORT`, `RUST_LOG`. When binding to `0.0.0.0`, the
+//! advertised message endpoint uses `127.0.0.1` so local clients can connect.
+
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};

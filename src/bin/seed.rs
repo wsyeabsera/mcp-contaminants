@@ -1,10 +1,39 @@
 //! Seed script to populate MongoDB with sample Facility and Contaminant data.
 //!
-//! Usage:
-//!   cargo run --bin seed
-//!   cargo run --bin seed -- --clear   # drop collections first, then insert
+//! Inserts three sample facilities and three sample contaminants so the MCP server
+//! can be tried without importing real data. Requires MongoDB to be running.
 //!
-//! Requires MongoDB running. Uses MONGODB_URI and MONGODB_DATABASE from env (or .env).
+//! # Usage
+//!
+//! ```text
+//! cargo run --bin seed
+//! cargo run --bin seed -- --clear   # or -c
+//! ```
+//!
+//! # Options
+//!
+//! - **`--clear`** / **`-c`** — Drop the `facilities` and `contaminants` collections
+//!   before inserting. Use for a fresh seed; without it, new documents are appended
+//!   and duplicates may appear.
+//!
+//! # Environment
+//!
+//! Uses `MONGODB_URI` (default: `mongodb://localhost:27017`) and `MONGODB_DATABASE`
+//! (default: `mcp_contaminants`) from the environment or `.env` file.
+//!
+//! # Examples
+//!
+//! Seed with existing data kept:
+//!
+//! ```text
+//! cargo run --bin seed
+//! ```
+//!
+//! Reset and seed from scratch:
+//!
+//! ```text
+//! cargo run --bin seed -- --clear
+//! ```
 
 use anyhow::Result;
 use chrono::Utc;

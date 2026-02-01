@@ -1,3 +1,9 @@
+//! MCP JSON-RPC message handling.
+//!
+//! Parses incoming JSON-RPC 2.0 messages, routes them by method (`initialize`,
+//! `tools/list`, `tools/call`), and returns formatted responses. Notifications
+//! (messages without `id`) do not produce a response.
+
 use anyhow::Result;
 use serde_json::{json, Value};
 
@@ -7,16 +13,70 @@ const PROTOCOL_VERSION: &str = "2024-11-05";
 const SERVER_NAME: &str = "mcp-contaminants";
 const SERVER_VERSION: &str = "0.1.0";
 
-/// JSON-RPC 2.0 request (id, method, params).
+/// JSON-RPC 2.0 request structure.
+///
+/// Deserialized from incoming MCP messages. The `id` field is present for
+/// requests (which require a response) and absent for notifications.
+///
+/// # Example request
+///
+/// ```json
+/// {"jsonrpc":"2.0","id":1,"method":"tools/list"}
+/// ```
 #[derive(Debug, serde::Deserialize)]
 pub struct JsonRpcRequest {
+    /// Protocol version; typically `"2.0"`.
     pub jsonrpc: Option<String>,
+    /// Request ID; absent for notifications.
     pub id: Option<Value>,
+    /// Method name (e.g. `initialize`, `tools/list`, `tools/call`).
     pub method: String,
+    /// Optional parameters object.
     pub params: Option<Value>,
 }
 
-/// Handle a single MCP JSON-RPC message. Returns None for notifications (no response).
+/// Handles a single MCP JSON-RPC message and returns the response string.
+///
+/// This is the main entry point for processing MCP protocol messages. It parses
+/// the JSON-RPC request, routes it to the appropriate handler (initialize,
+/// tools/list, tools/call), and returns a properly formatted JSON-RPC response.
+///
+/// # Arguments
+///
+/// * `repo` - MongoDB repository for data access during tool calls.
+/// * `body` - Raw JSON-RPC message string.
+///
+/// # Returns
+///
+/// - `Ok(Some(String))` — JSON-RPC response string for requests.
+/// - `Ok(None)` — No response (for notifications).
+/// - `Err(anyhow::Error)` — Parsing or processing error.
+///
+/// # Errors
+///
+/// Returns an error if:
+/// - The JSON is malformed.
+/// - A tool call fails (e.g. database error).
+/// - Response serialization fails.
+///
+/// # Examples
+///
+/// ```no_run
+/// use mcp_contaminants::{MongoRepo, handle_message};
+///
+/// # async fn example() -> anyhow::Result<()> {
+/// let repo = MongoRepo::new("mongodb://localhost:27017", "mcp_contaminants").await?;
+///
+/// // List available tools
+/// let response = handle_message(
+///     &repo,
+///     r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#
+/// ).await?;
+///
+/// assert!(response.is_some());
+/// # Ok(())
+/// # }
+/// ```
 pub async fn handle_message(repo: &MongoRepo, body: &str) -> Result<Option<String>> {
     let req: JsonRpcRequest = serde_json::from_str(body).map_err(|e| anyhow::anyhow!("Invalid JSON: {}", e))?;
     let id = req.id.clone();

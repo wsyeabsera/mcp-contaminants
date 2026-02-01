@@ -5,6 +5,12 @@ edition = "2021"
 description = "MCP server for Facility and Contaminant data with MongoDB backend"
 authors = ["MCP Contaminants"]
 license = "MIT"
+repository = "https://github.com/wsyeabsera/mcp-contaminants"
+homepage = "https://github.com/wsyeabsera/mcp-contaminants"
+documentation = "https://docs.rs/mcp-contaminants"
+readme = "README.md"
+keywords = ["mcp", "mongodb", "facilities", "waste-management", "model-context-protocol"]
+categories = ["database", "web-programming"]
 default-run = "mcp-contaminants"
 
 [dependencies]

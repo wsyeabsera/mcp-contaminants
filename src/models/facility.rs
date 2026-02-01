@@ -1,12 +1,35 @@
 use serde::{Deserialize, Serialize};
 
-/// Facility model matching the JSON schema.
-/// All fields are optional for flexibility with incomplete data.
+/// A waste management facility.
+///
+/// Represents a physical location where waste is processed, stored, or transferred.
+/// All fields are optional to handle incomplete data from various sources.
+///
+/// # Field Naming Convention
+///
+/// Fields use double underscores (`__`) to match the MongoDB schema structure,
+/// allowing seamless serialization/deserialization with the database.
+///
+/// # Examples
+///
+/// ```
+/// use mcp_contaminants::Facility;
+///
+/// let facility = Facility {
+///     facility__uid: Some("fac-001".to_string()),
+///     facility__name: Some("North Valley Waste Facility".to_string()),
+///     facility__number_of_doors: Some(12),
+///     ..Default::default()
+/// };
+/// ```
 #[allow(non_snake_case)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Facility {
+    /// Unique identifier for the facility.
     pub facility__uid: Option<String>,
+    /// Full name of the facility.
     pub facility__name: Option<String>,
+    /// Short nickname for display purposes.
     pub facility__nickname: Option<String>,
     pub facility__sort_code: Option<String>,
     pub facility__phone: Option<String>,
@@ -43,12 +66,62 @@ pub struct Facility {
 }
 
 impl Facility {
-    /// Convert from MongoDB BSON document.
+    /// Converts a MongoDB BSON document into a [`Facility`] instance.
+    ///
+    /// # Arguments
+    ///
+    /// * `doc` - A reference to a BSON document from MongoDB.
+    ///
+    /// # Returns
+    ///
+    /// Returns `Ok(Facility)` on success, or an error if deserialization fails.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the document structure does not match the `Facility` schema
+    /// or required BSON types cannot be converted to Rust types.
+    ///
+    /// # Examples
+    ///
+    /// ```no_run
+    /// use mongodb::bson::doc;
+    /// use mcp_contaminants::Facility;
+    ///
+    /// # fn example() -> Result<(), mongodb::bson::de::Error> {
+    /// let doc = doc! {
+    ///     "facility__uid": "fac-001",
+    ///     "facility__name": "Test Facility"
+    /// };
+    /// let facility = Facility::from_document(&doc)?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn from_document(doc: &mongodb::bson::Document) -> Result<Self, mongodb::bson::de::Error> {
         mongodb::bson::from_document(doc.clone())
     }
 
-    /// Convert to MongoDB BSON document.
+    /// Converts this facility into a MongoDB BSON document.
+    ///
+    /// # Returns
+    ///
+    /// Returns `Ok(Document)` on success, or an error if serialization fails.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any field cannot be serialized to BSON.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use mcp_contaminants::Facility;
+    ///
+    /// let facility = Facility {
+    ///     facility__uid: Some("fac-001".to_string()),
+    ///     ..Default::default()
+    /// };
+    /// let doc = facility.to_document().unwrap();
+    /// assert_eq!(doc.get_str("facility__uid").unwrap(), "fac-001");
+    /// ```
     pub fn to_document(&self) -> Result<mongodb::bson::Document, mongodb::bson::ser::Error> {
         mongodb::bson::to_document(self)
     }
